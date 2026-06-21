@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: quraan_bot_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-super_secret_password_2026}
+      POSTGRES_DB: ${DB_NAME:-quraan_bot_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - bot_db_data:/var/lib/postgresql/data
+    networks:
+      - quraan_network
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quraan_bot_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db
+    depends_on:
+      - db
+    volumes:
+      - ./src:/app/src
+      - ./assets:/app/assets
+      - ./bot.log:/app/bot.log
+    command: python -m watchfiles "python -m src.main" src
+    networks:
+      - quraan_network
+
+volumes:
+  bot_db_data:
+
+networks:
+  quraan_network:
+    driver: bridge
